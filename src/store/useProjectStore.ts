@@ -65,6 +65,7 @@ import {
   saveProject,
   saveWaveformPeaks,
 } from '../lib/storage';
+import { mediaOnlyUsedBy } from '../lib/projectMedia';
 import { buildManualCutFromRange, cutMatchesItsWords, snapCutToPhrase } from '../lib/cutHelpers';
 import { syncCardsWithProjectDetails } from '../lib/projectDetailsSync';
 import {
@@ -1479,8 +1480,20 @@ export const useProjectStore = create<EditorStoreState>((set, get) => {
     },
 
     removeProject: async (id) => {
+      // Note which stored files this project uses before it's gone, then remove the ones no other
+      // project shares, so deleting a project actually frees its disk space.
+      const doomed = get().project.id === id ? get().project : await loadProject(id);
       await deleteProject(id);
       const remaining = await listProjects();
+      if (doomed) {
+        const { blobRefs, waveformIds } = mediaOnlyUsedBy(doomed, remaining);
+        for (const ref of blobRefs) {
+          const url = get().mediaObjectUrls[ref];
+          if (url) URL.revokeObjectURL(url);
+          await deleteMediaBlob(ref).catch(() => undefined);
+        }
+        for (const wid of waveformIds) await deleteWaveformPeaks(wid).catch(() => undefined);
+      }
       if (remaining.length === 0) {
         await get().createNewProject('Untitled Sermon');
       } else if (get().project.id === id) {

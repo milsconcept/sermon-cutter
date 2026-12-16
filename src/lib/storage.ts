@@ -699,6 +699,10 @@ export async function deleteWaveformPeaks(projectId: string): Promise<void> {
   } catch {
     // Ignore IDB error
   }
+  // Also remove the copy on disk (it used to be left behind)
+  await serverFetch(`/api/local-store/waveforms/${encodeURIComponent(projectId)}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function getCachedLlmResult<T>(cacheKey: string): Promise<T | undefined> {

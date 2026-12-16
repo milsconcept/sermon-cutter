@@ -822,6 +822,11 @@ export function createStudioMiddleware(workspaceRoot: string, opts?: { dataRoot?
           sendJson(res, 200, { ok: true });
           return;
         }
+        if (req.method === 'DELETE') {
+          await fs.rm(filePath, { force: true });
+          sendJson(res, 200, { ok: true });
+          return;
+        }
       }
 
       if (pathname.startsWith('/api/local-store/media/')) {

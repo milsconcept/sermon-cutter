@@ -150,7 +150,8 @@ Exports follow your In/Out points, cuts and effects.
 - **Changed the transcript or cuts?** Run **Analyze** again so the cards line up with the new
   edit.
 - **Free up space:** the app keeps its own copy of every file you import.
-  1. In an old project, right-click each large file in the **Media** tab and choose **Remove from
-     Library**. This deletes the app's copy; your original file is never touched.
-  2. Then delete the project with the trash icon next to the project name. Deleting the project
-     alone doesn't remove its media yet.
+  - **Delete a whole project:** use the trash icon next to the project name. This also removes
+    the app's copies of that project's media.
+  - **Remove one file:** right-click it in the **Media** tab and choose **Remove from Library**.
+
+  Your original files elsewhere on your computer are never touched.
