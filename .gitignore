@@ -1,0 +1,34 @@
+# Dependencies (restored with `npm install`)
+node_modules
+
+# Build output (recreated by `npm run build` / `npm run build:electron`)
+dist
+dist-ssr
+electron-dist
+*.tsbuildinfo
+
+# Installers and packaged builds (release, release-v9, …)
+release*/
+
+# Your own projects, media, settings and API keys
+.sermoncutter-data/
+
+# Local-only settings and secrets
+*.local
+.env
+.env.*
+.claude/settings.local.json
+
+# Large sample media
+samples/*.mp3
+samples/*.mpeg
+samples/*.wav
+samples/*.m4a
+public/data/kjv_raw.json
+
+# Logs and OS clutter
+*.log
+npm-debug.log*
+Thumbs.db
+Desktop.ini
+.DS_Store

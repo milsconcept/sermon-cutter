@@ -1,0 +1,103 @@
+import type { BrandConfig, Project, ProjectSettings } from '../types/project';
+
+export const DEFAULT_BRAND: BrandConfig = {
+  churchName: 'Champions Turf International',
+  primaryColor: '#FF6B2B',
+  secondaryColor: '#134A5E',
+  accentColor: '#FFA87A',
+  backgroundColor: '#07080F',
+  textColor: '#F7F4EC',
+  headingFont: 'Syne',
+  bodyFont: 'DM Sans',
+  monoFont: 'JetBrains Mono',
+  gradientAngle: 132,
+};
+
+export const DEFAULT_SETTINGS: ProjectSettings = {
+  llmProvider: 'gemini',
+  geminiModel: 'gemini-3.5-flash-lite',
+  claudeModel: 'claude-sonnet-4-5',
+  geminiFreeTierSafe: true,
+  rpmLimit: 8,
+  punchlineDensity: 'dense',
+  brollCoverage: 'normal',
+  includeOptionalBroll: false,
+  endFinderWindow: { start: 1800, end: 2100 },
+  targetClipMinutes: { min: 30, max: 35 },
+  useRelativeEndWindow: true,
+  autoFill: {
+    titleDuration: 30,
+    titleIntervalSec: 300,
+    nowMinisteringDelay: 8,
+    nowMinisteringDuration: 30,
+    nowMinisteringIntervalSec: 180,
+    minGapSec: 0.5,
+    minClipSec: 2,
+  },
+  defaultBlendMode: 'difference',
+  defaultTrackingAmplitude: 14,
+  scriptureWordSyncDefault: true,
+  audioSyncOffsetSec: 0,
+  overlayVisibility: {
+    churchWatermark: true,
+    title: true,
+    nowMinistering: true,
+    scripture: true,
+    points: true,
+    punchline: true,
+    broll: true,
+    caption: true,
+    text: true,
+    shape: true,
+  },
+  flags: {
+    enableDeepgramV2: false,
+  },
+};
+
+export function createDefaultProject(name = 'Untitled Sermon'): Project {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    name,
+    createdAt: now,
+    updatedAt: now,
+    meta: {
+      title: 'Back to Base',
+      speakerName: 'Pastor Afolarin Odidiomo',
+      speakerMedia: null,
+      brand: { ...DEFAULT_BRAND },
+    },
+    audio: {
+      blobRef: null,
+      fileName: '',
+      mimeType: '',
+      fileSize: 0,
+      duration: 0,
+      sampleRate: 48000,
+      channels: 1,
+      peaksReady: false,
+    },
+    words: [],
+    lines: [],
+    clipRange: { start: 0, end: 0 },
+    settings: structuredClone(DEFAULT_SETTINGS),
+    clips: [],
+    cuts: [],
+    mediaLibrary: [],
+    transcripts: [],
+    activeTranscriptId: null,
+    tracks: [
+      { id: 'v2', kind: 'visual', name: 'Visual 2 (Overlays)' },
+      { id: 'v1', kind: 'visual', name: 'Visual 1' },
+      { id: 'a1', kind: 'audio', name: 'Audio 1', volume: 1 },
+    ],
+    mediaClips: [],
+    linkVideoAudio: true,
+    snappingEnabled: true,
+    magnetEnabled: false,
+    startCandidate: null,
+    endCandidates: [],
+    analysisRuns: [],
+  };
+}

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildReelTimelineMap,
+  reelTimeToSourceTime,
+  spliceOrderedSegmentsFromPcm,
+} from '../../export/reelExporter';
+import { curateReelsDeterministic } from '../reelCurator';
+import type { ReelSegment, WordToken } from '../../types/project';
+
+function makeWordTokens(sentences: string[], startSec = 0, secPerWord = 0.45): WordToken[] {
+  const words: WordToken[] = [];
+  let t = startSec;
+  let idx = 0;
+  for (const s of sentences) {
+    const tokens = s.split(/\s+/).filter(Boolean);
+    for (const raw of tokens) {
+      const clean = raw.toLowerCase().replace(/[^a-z0-9']/g, '');
+      words.push({
+        index: idx++,
+        text: raw,
+        clean,
+        start: Number(t.toFixed(2)),
+        end: Number((t + secPerWord * 0.9).toFixed(2)),
+      });
+      t += secPerWord;
+    }
+    t += 0.4; // Pause between sentences
+  }
+  return words;
+}
+
+describe('Church Content Matrix: Non-Chronological Reels Engine', () => {
+  it('curates a <= 90s Reel from a ~2-minute clip and pulls a stronger ending hook to the front', () => {
+    const sentences = [
+      'Good morning church and welcome to the service today.',
+      'We are looking at a foundational passage on consistency and faithfulness.',
+      'Many believers start strong in January and lose focus halfway through.',
+      'And when pressure arrives you discover what you really built your life upon.',
+      'Every child of God has a base, and why do people abandon it right before their breakthrough?',
+      'Stay anchored to your calling and watch God honor your endurance.',
+    ];
+    const words = makeWordTokens(sentences, 0, 0.5);
+    const clipEnd = words[words.length - 1].end + 0.5;
+
+    const options = curateReelsDeterministic({
+      words,
+      sourceStart: 0,
+      sourceEnd: clipEnd,
+      pillar: 'sermon',
+      maxDurationSec: 90,
+      allowReorder: true,
+      messageTitle: 'Back to Base',
+    });
+
+    expect(options.length).toBeGreaterThanOrEqual(1);
+    const reordered = options[0];
+    expect(reordered.totalDurationSec).toBeLessThanOrEqual(90);
+    expect(reordered.segments[0].role).toBe('hook');
+    // Hook sentence (#5 with '?' and power words) occurs later in source clip, so it must be pulled to segment 0!
+    expect(reordered.segments[0].quoteText.toLowerCase()).toContain('why do people abandon');
+    expect(reordered.segments[0].sourceStart).toBeGreaterThan(reordered.segments[1].sourceStart);
+    expect(reordered.segments[0].contextBridgeOverlay).toBeTruthy();
+  });
+
+  it('maps non-chronological reel timestamps and splices PCM audio in rearranged order', () => {
+    const segs: ReelSegment[] = [
+      { id: 'h', role: 'hook', sourceStart: 12, sourceEnd: 15, quoteText: 'Hook from end' },
+      { id: 'b', role: 'build', sourceStart: 2, sourceEnd: 6, quoteText: 'Middle build' },
+      { id: 'c', role: 'climax', sourceStart: 8, sourceEnd: 11, quoteText: 'Climax' },
+    ];
+
+    const map = buildReelTimelineMap(segs);
+    expect(map.totalDuration).toBeCloseTo(10, 2); // 3 + 4 + 3 = 10s
+
+    // Inside Hook [0..3] -> maps to 12..15
+    const at1 = reelTimeToSourceTime(1.2, segs);
+    expect(at1.segment?.id).toBe('h');
+    expect(at1.sourceSec).toBeCloseTo(13.2, 2);
+
+    // Inside Build [3..7] -> maps to 2..6
+    const at4 = reelTimeToSourceTime(4.5, segs);
+    expect(at4.segment?.id).toBe('b');
+    expect(at4.sourceSec).toBeCloseTo(3.5, 2);
+
+    // Verify PCM splicing reorders samples faithfully (region 12..15 has value 0.8, 2..6 has value 0.2)
+    const sr = 1000;
+    const minSrc = 2;
+    const totalSrcSamples = 14 * sr; // covers [2..16]
+    const srcL = new Float32Array(totalSrcSamples);
+    const srcR = new Float32Array(totalSrcSamples);
+    for (let s = 0; s < totalSrcSamples; s++) {
+      const sec = minSrc + s / sr;
+      const val = sec >= 12 ? 0.8 : sec >= 8 ? 0.5 : 0.2;
+      srcL[s] = val;
+      srcR[s] = -val;
+    }
+
+    const spliced = spliceOrderedSegmentsFromPcm(srcL, srcR, minSrc, sr, segs);
+    expect(spliced.durationSec).toBeCloseTo(10, 2);
+    // At t = 1.0s (well inside Hook 12..15), sample should be ~0.8
+    expect(spliced.left[1000]).toBeCloseTo(0.8, 2);
+    // At t = 5.0s (well inside Build 2..6), sample should be ~0.2
+    expect(spliced.left[5000]).toBeCloseTo(0.2, 2);
+    // End sample faded cleanly to ~0
+    expect(Math.abs(spliced.left[spliced.left.length - 1])).toBeLessThan(0.01);
+  });
+});
