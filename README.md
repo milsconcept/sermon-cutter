@@ -4,7 +4,9 @@ Turn sermon audio and video into edited videos: word-by-word transcripts, automa
 timed to when each verse is read, titles, punchlines, B-roll suggestions, captions, effects, and MP4 or
 audio-only export. Runs in the browser (Vite + React) or as a Windows desktop app (Electron).
 
-## Getting started
+**New here? Read the step-by-step [User Guide](USER_GUIDE.md).**
+
+## Getting started (for developers)
 
 Requires [Node.js](https://nodejs.org) 20 or newer.
 
